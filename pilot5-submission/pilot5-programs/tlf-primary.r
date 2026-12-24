@@ -14,8 +14,8 @@ library(datasetjson)
 options(huxtable.add_colnames = FALSE)
 
 ## -----------------------------------------------------------------------------
-adas <- read_dataset_json(file.path(path$adam_json, "adadas.json"), decimals_as_floats = TRUE)
-adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"), decimals_as_floats = TRUE)
+adas <- read_dataset_json(file.path(path$adam_json, "adadas.json"))
+adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"))
 
 ## -----------------------------------------------------------------------------
 adas <- adas %>%

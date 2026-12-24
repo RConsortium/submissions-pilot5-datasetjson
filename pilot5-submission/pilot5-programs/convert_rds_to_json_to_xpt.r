@@ -22,7 +22,7 @@ if (length(json_files) == 0) {
   for (file in json_files) {
     # Read the JSON file.
     # Ensure your JSON file structure is a table (list of records or JSON array) that converts to a data.frame.
-    data <- read_dataset_json(file, decimals_as_floats = TRUE)
+    data <- read_dataset_json(file)
 
     # Optionally, coerce to a data.frame if necessary:
     if (!is.data.frame(data)) {

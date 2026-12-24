@@ -401,7 +401,7 @@ write_dataset_json_with_metadata <- function(df, df_spec, dataset_name, output_p
 #' \dontrun{
 #' # DEPRECATED - Do not use this approach
 #' # Instead, read JSON files directly:
-#' # data <- datasetjson::read_dataset_json("file.json", decimals_as_floats = TRUE)
+#' # data <- datasetjson::read_dataset_json("file.json")
 #'
 #' # Old approach (deprecated):
 #' sdtm_files <- list.files(
@@ -434,7 +434,7 @@ convert_json_to_rds <- function(files, output_dir = NULL) {
     rds_files <- sub("\\.json$", ".rds", files)
   }
   purrr::walk2(files, rds_files, function(json, rds) {
-    datasetjson::read_dataset_json(json, decimals_as_floats = TRUE) |>
+    datasetjson::read_dataset_json(json) |>
       saveRDS(file = rds)
   })
   return(rds_files)

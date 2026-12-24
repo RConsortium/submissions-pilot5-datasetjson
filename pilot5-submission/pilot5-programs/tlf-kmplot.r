@@ -25,8 +25,8 @@ library(ggsurvfit)
 library(datasetjson)
 
 ## -----------------------------------------------------------------------------
-adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"), decimals_as_floats = TRUE)
-adtte <- read_dataset_json(file.path(path$adam_json, "adtte.json"), decimals_as_floats = TRUE)
+adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"))
+adtte <- read_dataset_json(file.path(path$adam_json, "adtte.json"))
 
 ## -----------------------------------------------------------------------------
 anl <- adsl %>%
