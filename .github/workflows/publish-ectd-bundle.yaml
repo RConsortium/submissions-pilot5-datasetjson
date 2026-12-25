@@ -85,6 +85,22 @@ jobs:
   
         - name: Create ECTD bundle
           run: bash ./.github/scripts/create-ectd-bundle.sh
+
+        - name: Check ECTD bundle filenames are lowercase
+          env:
+            LC_ALL: C.UTF-8
+          run: |
+            bundle=submissions-pilot5-datasetjson-to-fda
+            find "$bundle" -path "$bundle/.git" -prune -o \
+              \( -type f \( -name 'README*' -o -name '*.Rproj' \) \) -o \
+              -name '*[[:upper:]]*' -print0 | {
+                invalid=0
+                while IFS= read -r -d '' path; do
+                  printf 'Non-lowercase bundle path: %s\n' "$path"
+                  invalid=1
+                done
+                exit "$invalid"
+              }
   
         - name: Archive ECTD bundle
           uses: actions/upload-artifact@v4
