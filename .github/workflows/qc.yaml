@@ -9,7 +9,7 @@ on:
 
 jobs:
   qc-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Set US Eastern timezone
         run: sudo timedatectl set-timezone America/New_York
