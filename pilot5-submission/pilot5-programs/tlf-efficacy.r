@@ -23,8 +23,8 @@ library(emmeans)
 library(datasetjson)
 
 ## -----------------------------------------------------------------------------
-adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"), decimals_as_floats = TRUE)
-adlb <- read_dataset_json(file.path(path$adam_json, "adlbc.json"), decimals_as_floats = TRUE)
+adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"))
+adlb <- read_dataset_json(file.path(path$adam_json, "adlbc.json"))
 
 ## -----------------------------------------------------------------------------
 

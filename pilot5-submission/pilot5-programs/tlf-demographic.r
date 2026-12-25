@@ -20,7 +20,7 @@ library(rtables)
 library(datasetjson)
 
 ## -----------------------------------------------------------------------------
-adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"), decimals_as_floats = TRUE)
+adsl <- read_dataset_json(file.path(path$adam_json, "adsl.json"))
 
 vars <- c("AGE", "AGEGR1", "RACE", "HEIGHTBL", "WEIGHTBL", "BMIBL", "MMSETOT")
 lbls <- c(
