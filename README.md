@@ -204,7 +204,7 @@ Automated workflows that run on pushes and pull requests to ensure code quality,
 | `qc.yaml` | PR to `main` | Renders `qcReport.qmd` to compare Pilot 5 ADaM datasets against Pilot 3 reference datasets using `diffdf`. Posts a summary comment on the PR and fails the job if differences are found. |
 | `tlf-qc.yaml` | PR to `main` | Renders `tlf-qc.qmd` to compare Pilot 5 TLF outputs against Pilot 3 outputs using text diff and LLM-based visual comparison. Posts a summary comment and fails if mismatches exceed threshold. |
 | `publish-adrg.yaml` | Push to `main` (ADRG changes) | Builds the Nix environment and renders the ADRG as both HTML (published to Quarto Pub) and PDF (uploaded to Linode object storage). |
-| `publish-ectd-bundle.yaml` | Push to `main` (key file changes) | Builds the full eCTD bundle: renders ADRG, README, and cover letter; copies all submission files to the [eCTD repository](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda); and pushes the updated bundle. |
+| `publish-ectd-bundle.yaml` | Pull request; push to `main` (key file changes) | Checks a locally assembled bundle preview for lowercase paths on pull requests (without rendering or publishing). On push, renders ADRG, README, and cover letter, checks the full bundle, and pushes it to the [eCTD repository](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda). |
 
 #### Scripts (`.github/scripts/`)
 
