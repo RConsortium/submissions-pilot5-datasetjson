@@ -4,6 +4,9 @@ on:
       branches:
         - main
       paths:
+        - '.github/scripts/create-ectd-bundle.sh'
+        - '.github/scripts/test-create-ectd-bundle.py'
+        - '.github/workflows/publish-ectd-bundle.yaml'
         - 'ectd_readme/README.qmd'
         - 'adrg/_adrg.qmd'
         - 'cover-letter/cover-letter.qmd'
@@ -24,6 +27,9 @@ jobs:
           uses: actions/checkout@v4
           with:
             submodules: recursive
+
+        - name: Test ECTD bundle creation
+          run: python3 .github/scripts/test-create-ectd-bundle.py
 
         - name: Install Nix
           uses: DeterminateSystems/nix-installer-action@main
