@@ -1,0 +1,89 @@
+name: Generate ADaM Define
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "define-builder/**"
+      - "pilot5-submission/pilot5-input/adamdata/adam-pilot-5.xlsx"
+      - "pilot5-submission/pilot5-output/pilot5-datasetjson/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-adam-define
+  cancel-in-progress: false
+
+jobs:
+  generate-define:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install builder dependencies
+        run: python -m pip install -r define-builder/requirements.txt
+
+      - name: Run builder regression tests
+        run: python -m unittest discover -s define-builder/tests -v
+
+      - name: Generate Define-XML and HTML
+        env:
+          SPEC: pilot5-submission/pilot5-input/adamdata/adam-pilot-5.xlsx
+          OUTPUT_DIR: pilot5-submission/pilot5-output/pilot5-datasetjson
+        run: |
+          CREATION_DATETIME="$(git log -1 --format=%cI -- \
+            define-builder \
+            "$SPEC" \
+            ':(glob)pilot5-submission/pilot5-output/pilot5-datasetjson/*.json')"
+          test -n "$CREATION_DATETIME"
+          python define-builder/define_builder.py \
+            --spec "$SPEC" \
+            --output "$OUTPUT_DIR/define.xml" \
+            --creation-datetime "$CREATION_DATETIME"
+
+      - name: Verify linked Dataset-JSON files exist
+        run: |
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          output_dir = Path("pilot5-submission/pilot5-output/pilot5-datasetjson")
+          odm = "{http://www.cdisc.org/ns/odm/v1.3}"
+          root = ET.parse(output_dir / "define.xml").getroot()
+          missing = [
+              output_dir / f"{group.get('Name', '').lower()}.json"
+              for group in root.findall(f".//{odm}ItemGroupDef")
+              if not (output_dir / f"{group.get('Name', '').lower()}.json").is_file()
+          ]
+          if missing:
+              print("Missing Dataset-JSON files:", *(str(path) for path in missing), sep="\n", file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Commit updated Define outputs
+        run: |
+          git add -- \
+            pilot5-submission/pilot5-output/pilot5-datasetjson/define.xml \
+            pilot5-submission/pilot5-output/pilot5-datasetjson/define.html
+          if git diff --cached --quiet; then
+            echo "Define outputs are already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Regenerate ADaM Define outputs"
+          git push

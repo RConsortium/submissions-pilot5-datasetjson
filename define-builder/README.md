@@ -40,6 +40,16 @@ Use `--stylesheet` to change the stylesheet href. The builder does not copy or
 check the linked files, verify the datasets against the metadata, or perform a
 complete regulatory validation.
 
+The `Generate ADaM Define` GitHub Actions workflow runs daily, after relevant
+workbook or Dataset-JSON changes on `main`, or when manually dispatched. It
+runs the regression tests, regenerates `define.xml` and `define.html` in the
+Dataset-JSON output directory, checks that each dataset referenced by the
+define has a corresponding JSON file, and commits changed outputs. Its
+creation timestamp comes from the latest commit affecting the builder,
+workbook, or Dataset-JSON inputs, so unchanged daily runs do not create
+timestamp-only commits. Dataset contents are not validated against the
+metadata by this workflow.
+
 ## Updating metadata
 
 Edit the input workbook, retaining its existing sheet names and column headers.
