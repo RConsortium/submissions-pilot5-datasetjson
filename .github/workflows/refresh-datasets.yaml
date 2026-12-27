@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: refresh-datasets
@@ -37,19 +38,23 @@ jobs:
       - name: Regenerate datasets and TLFs
         run: Rscript .github/scripts/refresh-datasets.R
 
-      - name: Commit refreshed outputs
-        run: |
-          git add -- 'pilot5-submission/pilot5-input/sdtmdata/datasetjson/*.json' \
-            'pilot5-submission/pilot5-output/pilot5-datasetjson/*.json' \
-            pilot5-submission/pilot5-output/pilot5-tlfs/out/tlf-demographic-pilot5.out \
-            pilot5-submission/pilot5-output/pilot5-tlfs/rtf/tlf-efficacy-pilot5.rtf \
-            pilot5-submission/pilot5-output/pilot5-tlfs/pdf/tlf-kmplot-pilot5.pdf \
+      - name: Create or update refresh pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          base: main
+          branch: automation/refresh-datasets
+          delete-branch: true
+          add-paths: |
+            pilot5-submission/pilot5-input/sdtmdata/datasetjson/*.json
+            pilot5-submission/pilot5-output/pilot5-datasetjson/*.json
+            pilot5-submission/pilot5-output/pilot5-tlfs/out/tlf-demographic-pilot5.out
+            pilot5-submission/pilot5-output/pilot5-tlfs/rtf/tlf-efficacy-pilot5.rtf
+            pilot5-submission/pilot5-output/pilot5-tlfs/pdf/tlf-kmplot-pilot5.pdf
             pilot5-submission/pilot5-output/pilot5-tlfs/rtf/tlf-primary-pilot5.rtf
-          if git diff --cached --quiet; then
-            echo "No output changes to commit."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh SDTM, ADaM and TLF outputs"
-          git push origin HEAD:main
+          commit-message: Refresh SDTM, ADaM and TLF outputs
+          title: Refresh SDTM, ADaM and TLF outputs
+          body: |
+            Regenerated DatasetJSON and TLF outputs are ready for review.
+
+            The pull_request QC workflows do not run automatically for PRs created with GITHUB_TOKEN. Run those checks separately before merging.
