@@ -125,8 +125,8 @@ Two Quarto documents implement automated quality control by comparing Pilot 5 ou
 
 | File | Purpose |
 |------|---------|
-| `qcReport.qmd` | **Dataset QC Report.** Loads each Pilot 5 ADaM RDS file and the corresponding Pilot 3 XPT file, then uses `diffdf` to compare them variable-by-variable. Writes a summary to `qc.Rmd` (posted as a PR comment) and creates a `qc.fail` sentinel file if any differences are found. |
-| `tlf-qc.qmd` | **TLF QC Report.** Compares Pilot 5 and Pilot 3 TLFs: `.out` files are compared as plain text using `waldo::compare()`; PDF and RTF outputs are converted to images and evaluated by an Anthropic Claude LLM via the `ellmer` package for visual similarity scoring. Creates a `qc-tlf.fail` sentinel file on failures. |
+| `adam-dataset-qc.qmd` | **ADaM Dataset QC Report.** Loads each Pilot 5 ADaM RDS file and the corresponding Pilot 3 XPT file, then uses `diffdf` to compare them variable-by-variable. Writes a summary to `adam-dataset-qc-summary.Rmd` (posted as a PR comment) and creates an `adam-dataset-qc.fail` sentinel file if any differences are found. |
+| `tlf-output-qc.qmd` | **TLF Output QC Report.** Compares Pilot 5 and Pilot 3 TLFs: `.out` files are compared as plain text using `waldo::compare()`; PDF and RTF outputs are converted to images and evaluated by an Anthropic Claude LLM via the `ellmer` package for visual similarity scoring. Creates a `tlf-output-qc.fail` sentinel file on failures. |
 
 ---
 
@@ -201,8 +201,8 @@ Automated workflows that run on pushes and pull requests to ensure code quality,
 | `lint.yml` | Push / PR to `main` | Runs `lintr` on all R programs in `pilot5-submission/pilot5-programs/` to enforce code style. Fails the build if any lint errors are detected. |
 | `style.yml` | PR to `main` | Runs `styler` on R programs in dry-run mode to detect formatting inconsistencies. |
 | `spelling.yml` | PR to `main` | Runs `spelling::spell_check_files()` on all R and Rmd files to catch spelling errors. |
-| `qc.yaml` | PR to `main` | Renders `qcReport.qmd` to compare Pilot 5 ADaM datasets against Pilot 3 reference datasets using `diffdf`. Posts a summary comment on the PR and fails the job if differences are found. |
-| `tlf-qc.yaml` | PR to `main` | Renders `tlf-qc.qmd` to compare Pilot 5 TLF outputs against Pilot 3 outputs using text diff and LLM-based visual comparison. Posts a summary comment and fails if mismatches exceed threshold. |
+| `adam-dataset-qc.yaml` | PR to `main` | Renders `adam-dataset-qc.qmd` to compare Pilot 5 ADaM datasets against Pilot 3 reference datasets using `diffdf`. Posts a summary comment on the PR and fails the job if differences are found. |
+| `tlf-output-qc.yaml` | PR to `main` | Renders `tlf-output-qc.qmd` to compare Pilot 5 TLF outputs against Pilot 3 outputs using text diff and LLM-based visual comparison. Posts a summary comment and fails if mismatches exceed threshold. |
 | `publish-adrg.yaml` | Push to `main` (ADRG changes) | Builds the Nix environment and renders the ADRG as both HTML (published to Quarto Pub) and PDF (uploaded to Linode object storage). |
 | `publish-ectd-bundle.yaml` | Push to `main` (key file changes) | Builds the full eCTD bundle: renders ADRG, README, and cover letter; copies all submission files to the [eCTD repository](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda); and pushes the updated bundle. |
 

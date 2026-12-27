@@ -49,7 +49,7 @@ type_qc_diffs <- type_array(items = type_qc_diff)
 ```
 
 ```{r sink_setup}
-sink("qc-tlf.Rmd", append = TRUE)
+sink("tlf-output-qc-summary.Rmd", append = TRUE)
 cat("## TLF QC Check Complete!", "\n\n")
 cat("Date: ", format(Sys.Date()), "\n")
 cat("Run by: ", Sys.getenv("GITHUB_ACTOR"), "\n")
@@ -60,7 +60,7 @@ sink()
 ```
 
 ```{r out_compare}
-sink("qc-tlf.Rmd", append = TRUE)
+sink("tlf-output-qc-summary.Rmd", append = TRUE)
 
 for (i in pilot5_out_files) {
   new_tlf_path <- file.path(pilot5_out_path, i)
@@ -68,7 +68,7 @@ for (i in pilot5_out_files) {
 
   diffs <- waldo::compare(readLines(new_tlf_path), readLines(comp_tlf_path))
 
-  if (length(diffs) > 1) file.create("qc-tlf.fail", showWarnings = TRUE)
+  if (length(diffs) > 1) file.create("tlf-output-qc.fail", showWarnings = TRUE)
 
   cat("<details>\n")
   status_emoji <- if (length(diffs) <= 1) "✅" else "❌"
@@ -83,7 +83,7 @@ sink()
 ```
 
 ```{r pdf_compare}
-sink("qc-tlf.Rmd", append = TRUE)
+sink("tlf-output-qc-summary.Rmd", append = TRUE)
 
 for (i in pilot5_pdf_files) {
   new_tlf_path <- file.path(pilot5_pdf_path, i)
@@ -117,7 +117,7 @@ for (i in pilot5_pdf_files) {
     type = type_qc_diffs
   )
 
-  if (!res$same_conclusion) file.create("qc-tlf.fail", showWarnings = TRUE)
+  if (!res$same_conclusion) file.create("tlf-output-qc.fail", showWarnings = TRUE)
 
   cat("<details>\n")
   status_emoji <- if (res$same_conclusion) "✅" else "❌"
@@ -133,7 +133,7 @@ sink()
 ```
 
 ```{r rtf_compare}
-sink("qc-tlf.Rmd", append = TRUE)
+sink("tlf-output-qc-summary.Rmd", append = TRUE)
 
 for (i in pilot5_rtf_files) {
   new_tlf_path <- file.path(pilot5_rtf_path, i)
@@ -193,7 +193,7 @@ for (i in pilot5_rtf_files) {
     type = type_qc_diffs
   )
 
-  if (!res$same_conclusion) file.create("qc-tlf.fail", showWarnings = TRUE)
+  if (!res$same_conclusion) file.create("tlf-output-qc.fail", showWarnings = TRUE)
   cat("<details>\n")
   status_emoji <- if (res$same_conclusion) "✅" else "❌"
   cat(str_glue("<summary>{status_emoji} TLF: {i} - Score: {res$difference_score}</summary>\n\n"))

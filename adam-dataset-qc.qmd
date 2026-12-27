@@ -57,7 +57,7 @@ for (i in seq_along(comp_dataset_names)) {
 ```{r data_html}
 #| echo: false
 #| output: false
-sink("qc.Rmd")
+sink("adam-dataset-qc-summary.Rmd")
 cat("## Dataset QC Check Complete!", "\n\n")
 cat("Date: ", format(Sys.Date()), "\n")
 cat("Run by: ", Sys.getenv("GITHUB_ACTOR"), "\n")
@@ -85,7 +85,7 @@ for (y in input_dataset_names) {
     diffs <- diffdf(get(new_dataset), get(comp_dataset))
   }
 
-  if (length(diffs) != 0) file.create("qc.fail")
+  if (length(diffs) != 0) file.create("adam-dataset-qc.fail")
 
   cat("<details>\n")
   status_emoji <- if (length(diffs) == 0) "✅" else "❌"
@@ -104,6 +104,6 @@ sink()
 #| message: false
 #| echo: false
 #| output: asis
-readLines("qc.Rmd") |>
+readLines("adam-dataset-qc-summary.Rmd") |>
   cat(sep = "\n")
 ```
