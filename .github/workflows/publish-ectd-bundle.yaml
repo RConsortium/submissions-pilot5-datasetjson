@@ -35,6 +35,8 @@ jobs:
     build-deploy:
       if: github.event_name != 'pull_request'
       runs-on: ubuntu-latest
+      env:
+        RENV_CONFIG_AUTOLOADER_ENABLED: "FALSE"
       permissions:
         contents: write
         pages: write
