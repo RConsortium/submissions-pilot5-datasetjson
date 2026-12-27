@@ -144,4 +144,3 @@ sdtm_files <- list.files("original-sdtmdata/",
       "datasetjson"
     )
   )
-)
