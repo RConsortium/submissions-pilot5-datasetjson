@@ -153,13 +153,20 @@ class BuilderTests(unittest.TestCase):
                        "--output", str(out), "--creation-datetime", TIMESTAMP]
             subprocess.run(command, check=True, capture_output=True, text=True)
             first = out.read_bytes()
+            html_out = directory / "define.html"
+            first_html = html_out.read_bytes()
             subprocess.run(command, check=True, capture_output=True, text=True)
             self.assertEqual(first, out.read_bytes())
+            self.assertEqual(first_html, html_out.read_bytes())
             root = ET.fromstring(first)
             group = root.find(".//o:ItemGroupDef[@Name='NEWDS']", NAMESPACES)
             self.assertEqual(group.find("o:Description/o:TranslatedText", NAMESPACES).text, "New & updated dataset")
             self.assertIsNotNone(root.find(".//o:ItemDef[@OID='IT.NEWDS.NEWVAR']/o:CodeListRef[@CodeListOID='CL.NEWCT']", NAMESPACES))
             self.assertIsNotNone(root.find(".//o:CodeList[@OID='CL.NEWCT']/o:CodeListItem[@CodedValue='A&B']", NAMESPACES))
+            html_output = first_html.decode("utf-8")
+            self.assertIn("NEWVAR", html_output)
+            self.assertIn("New &amp; updated dataset", html_output)
+            self.assertIn("A&amp;B", html_output)
             if os.environ.get("DEFINE_XML_SCHEMA"):
                 from lxml import etree
                 schema = etree.XMLSchema(etree.parse(os.environ["DEFINE_XML_SCHEMA"]))
@@ -175,11 +182,14 @@ class BuilderTests(unittest.TestCase):
             workbook.save(workbook_path)
             workbook.close()
             out.write_text("unchanged", encoding="utf-8")
+            html_out = directory / "define.html"
+            html_out.write_text("unchanged HTML", encoding="utf-8")
             result = subprocess.run([sys.executable, str(HERE / "define_builder.py"), "--spec", str(workbook_path),
                                      "--output", str(out)], capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("unknown Codelist", result.stderr)
             self.assertEqual(out.read_text(encoding="utf-8"), "unchanged")
+            self.assertEqual(html_out.read_text(encoding="utf-8"), "unchanged HTML")
 
     @unittest.skipUnless(os.environ.get("DEFINE_XML_SCHEMA"), "set DEFINE_XML_SCHEMA to run CDISC XSD validation")
     def test_schema(self):

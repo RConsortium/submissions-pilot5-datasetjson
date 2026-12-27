@@ -21,9 +21,11 @@ define-builder/.venv/bin/python define-builder/define_builder.py \
 
 The timestamp is optional; without it the current UTC time is used. Supply a
 fixed timestamp for reproducible output. A failed workbook validation exits
-nonzero without replacing an existing output. The output directory must exist.
-These commands can be used as workflow steps; do not overwrite submission
-artifacts until the output has been reviewed and validated.
+nonzero without replacing existing outputs. Both output directories must exist.
+The builder also writes a static, browser-viewable `define.html` beside the XML;
+use `--html-output` to choose another path. These commands can be used as
+workflow steps; do not overwrite submission artifacts until both outputs have
+been reviewed and validated.
 
 The generated XML refers to `define2-0-0.xsl`, each dataset's lowercase
 `<dataset>.json`, and the workbook's supplemental documents. Place the

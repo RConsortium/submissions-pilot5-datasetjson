@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 from datetime import datetime, timezone
+import html
 from pathlib import Path
 import re
 import sys
@@ -385,7 +386,108 @@ def build(spec, creation_datetime):
     return root
 
 
-def generate(workbook, output, creation_datetime, stylesheet):
+def render_html(root):
+    def escaped(value):
+        return html.escape(value or "", quote=True)
+
+    def translated(element):
+        text = element.find(f"{q(ODM, 'Description')}/{q(ODM, 'TranslatedText')}")
+        return text.text if text is not None and text.text else ""
+
+    def table(headers, rows):
+        result = ["<table><thead><tr>"]
+        result.extend(f"<th>{escaped(header)}</th>" for header in headers)
+        result.append("</tr></thead><tbody>")
+        for row in rows:
+            result.append("<tr>")
+            result.extend(f"<td>{escaped(value)}</td>" for value in row)
+            result.append("</tr>")
+        result.append("</tbody></table>")
+        return "".join(result)
+
+    item_defs = {
+        item.get("OID"): item for item in root.findall(f".//{q(ODM, 'ItemDef')}")
+    }
+    study_name = root.findtext(f".//{q(ODM, 'StudyName')}", "")
+    sections = [
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
+        f"<title>{escaped(study_name)}</title>",
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+        "<style>body{font:16px system-ui,sans-serif;line-height:1.5;margin:2rem auto;"
+        "max-width:1200px;padding:0 1rem;color:#222}table{border-collapse:collapse;"
+        "width:100%;margin:1rem 0 2rem}th,td{border:1px solid #bbb;padding:.45rem;"
+        "text-align:left;vertical-align:top}th{background:#eee}h2{margin-top:2rem}"
+        "code{overflow-wrap:anywhere}</style></head><body>",
+        f"<h1>{escaped(study_name)}</h1>",
+    ]
+    study_description = root.findtext(f".//{q(ODM, 'StudyDescription')}")
+    if study_description:
+        sections.append(f"<p>{escaped(study_description)}</p>")
+
+    for group in root.findall(f".//{q(ODM, 'ItemGroupDef')}"):
+        dataset = group.get("Name", "")
+        label = translated(group)
+        sections.append(f"<h2>{escaped(dataset)} — {escaped(label)}</h2>")
+        sections.append(table(
+            ("Variable", "Label", "Data type", "Length", "Required", "Origin", "Codelist"),
+            [
+                (
+                    item.get("Name", ""),
+                    translated(item),
+                    item.get("DataType", ""),
+                    item.get("Length", ""),
+                    ref.get("Mandatory", ""),
+                    (item.find(q(DEF, "Origin")).get("Type", "")
+                     if item.find(q(DEF, "Origin")) is not None else ""),
+                    (item.find(q(ODM, "CodeListRef")).get("CodeListOID", "")
+                     if item.find(q(ODM, "CodeListRef")) is not None else ""),
+                )
+                for ref in group.findall(q(ODM, "ItemRef"))
+                if (item := item_defs.get(ref.get("ItemOID"))) is not None
+            ],
+        ))
+
+    code_lists = root.findall(f".//{q(ODM, 'CodeList')}")
+    if code_lists:
+        sections.append("<h2>Controlled terminology</h2>")
+        sections.append(table(
+            ("Codelist", "Term", "Decoded value", "Data type"),
+            [
+                (cl.get("Name", cl.get("OID", "")),
+                 term.get("CodedValue", ""),
+                 term.findtext(q(ODM, "Decode") + "/" + q(ODM, "TranslatedText"), ""),
+                 cl.get("DataType", ""))
+                for cl in code_lists
+                for term in cl if term.tag in (q(ODM, "CodeListItem"), q(ODM, "EnumeratedItem"))
+            ],
+        ))
+
+    definitions = []
+    for tag, name in (("MethodDef", "Methods"), ("CommentDef", "Comments")):
+        definitions.extend(
+            (name, element.get("Name", element.get("OID", "")), translated(element))
+            for element in root.findall(f".//{q(ODM, tag)}")
+        )
+    if definitions:
+        sections.append("<h2>Methods and comments</h2>")
+        sections.append(table(("Type", "Name", "Description"), definitions))
+
+    documents = root.findall(f".//{q(DEF, 'leaf')}")
+    if documents:
+        sections.append("<h2>Supplemental documents</h2>")
+        sections.append(table(
+            ("Title", "Location"),
+            [
+                (element.findtext(q(DEF, "title"), ""),
+                 element.get(q(XLINK, "href"), ""))
+                for element in documents
+            ],
+        ))
+    sections.append("</body></html>")
+    return "\n".join(sections)
+
+
+def generate(workbook, output, html_output, creation_datetime, stylesheet):
     if not stylesheet or any(c in stylesheet for c in ('"', "'", "<", ">", "?", "&", "\n", "\r")):
         raise SpecError("Invalid stylesheet href")
     root = build(read_workbook(workbook), creation_datetime)
@@ -393,21 +495,29 @@ def generate(workbook, output, creation_datetime, stylesheet):
     xml = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     declaration, body = xml.split(b"\n", 1)
     pi = f'<?xml-stylesheet type="text/xsl" href="{stylesheet}"?>\n'.encode("utf-8")
+    html_document = render_html(root)
+    if not output.parent.is_dir() or not html_output.parent.is_dir():
+        raise SpecError("Output directories must exist")
     output.write_bytes(declaration + b"\n" + pi + body + b"\n")
+    html_output.write_text(html_document, encoding="utf-8")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--spec", required=True, type=Path, help="ADaM specification workbook")
     parser.add_argument("--output", required=True, type=Path, help="output define.xml")
+    parser.add_argument("--html-output", type=Path, help="output HTML define (default: define.html beside define.xml)")
     parser.add_argument("--creation-datetime", help="ISO 8601 timestamp (default: current UTC time)")
     parser.add_argument("--stylesheet", default="define2-0-0.xsl", help="stylesheet href")
     args = parser.parse_args(argv)
     try:
         timestamp = args.creation_datetime or datetime.now(timezone.utc).isoformat(timespec="seconds")
-        if args.spec.resolve() == args.output.resolve():
+        html_output = args.html_output or args.output.with_name("define.html")
+        if args.spec.resolve() in (args.output.resolve(), html_output.resolve()):
             raise SpecError("Output must not overwrite the specification")
-        generate(args.spec, args.output, timestamp, args.stylesheet)
+        if args.output.resolve() == html_output.resolve():
+            raise SpecError("XML and HTML outputs must be different files")
+        generate(args.spec, args.output, html_output, timestamp, args.stylesheet)
     except (SpecError, ValueError, OSError) as exc:
         print(f"define-builder: {exc}", file=sys.stderr)
         return 1
