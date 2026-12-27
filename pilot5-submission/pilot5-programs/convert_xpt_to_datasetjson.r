@@ -129,6 +129,7 @@ list.files("original-sdtmdata/",
   pattern = "\\.xpt$",
   full.names = TRUE
 ) |>
+  # TS JSON is maintained separately because its XPT contains Windows-1252 text.
   purrr::discard(~ stringr::str_detect(.x, "(ts)\\.xpt$")) |>
   purrr::walk(
     process_xpt_to_json,

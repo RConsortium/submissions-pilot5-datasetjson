@@ -707,8 +707,8 @@
   Mandatory="Yes"
   Role="RESULT QUALIFIER"
   RoleCodeListOID="ROLES"/>
-  <def:leaf ID="Location.TS" xlink:href="ts.xpt">
-  <def:title>ts.xpt </def:title>
+  <def:leaf ID="Location.TS" xlink:href="ts.json">
+  <def:title>ts.json </def:title>
   </def:leaf>
 </ItemGroupDef>
 <ItemGroupDef OID="TV"

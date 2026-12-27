@@ -97,7 +97,8 @@ fi
 cp "${SDTM_DATASETS_SOURCE_DIR}/define.xml" "${SDTM_DATASETS_DESTINATION_DIR}/define.xml"
 cp "${SDTM_DATASETS_SOURCE_DIR}/define-v1-updated-html.xsl" "${SDTM_DATASETS_DESTINATION_DIR}/define-v1-updated-html.xsl"
 cp "original-sdtmdata/blankcrf.pdf" "${SDTM_DATASETS_DESTINATION_DIR}/blankcrf.pdf"
-cp "original-sdtmdata/ts.xpt" "${SDTM_DATASETS_DESTINATION_DIR}/ts.xpt"
+cp "${SDTM_DATASETS_SOURCE_DIR}/ts.json" "${SDTM_DATASETS_DESTINATION_DIR}/ts.json"
+rm -f "${SDTM_DATASETS_DESTINATION_DIR}/ts.xpt"
 
 # Copy ADaM Define-XML and its stylesheet
 cp "${ADAM_DATASETS_SOURCE_DIR}/define.xml" "${ADAM_DATASETS_DESTINATION_DIR}/define.xml"
