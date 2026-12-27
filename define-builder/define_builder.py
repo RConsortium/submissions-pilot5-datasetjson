@@ -63,7 +63,7 @@ def text_child(parent, name, text, ns=ODM):
 
 
 def description(parent, value):
-    text_child(child(parent, "Description"), "TranslatedText", value)
+    text_child(child(parent, "Description"), "TranslatedText", re.sub(r"\s+", " ", value).strip())
 
 
 def read_workbook(path):

@@ -1,6 +1,7 @@
 import copy
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,7 +27,8 @@ LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 
 def normalized(element):
     attrs = tuple(sorted((k, v) for k, v in element.attrib.items() if k != LANG))
-    return (element.tag, attrs, (element.text or "").strip(),
+    text = re.sub(r"\s+", " ", element.text or "").strip()
+    return (element.tag, attrs, text,
             tuple(normalized(child) for child in element))
 
 
