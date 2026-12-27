@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 from openpyxl import load_workbook
@@ -122,6 +123,36 @@ class BuilderTests(unittest.TestCase):
     def test_current_workbook_builds(self):
         root = builder.build(builder.read_workbook(LIVE_SPEC), TIMESTAMP)
         self.assertTrue(root.findall(".//o:ItemGroupDef", NAMESPACES))
+
+    def test_html_includes_value_level_definitions(self):
+        html_output = builder.render_html(self.generated)
+        self.assertIn("Value-level definitions", html_output)
+        self.assertIn("AVAL", html_output)
+        self.assertIn("ACITM01", html_output)
+
+    def test_output_pair_is_restored_if_replacement_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            xml_output = directory / "define.xml"
+            html_output = directory / "define.html"
+            xml_output.write_text("old XML", encoding="utf-8")
+            html_output.write_text("old HTML", encoding="utf-8")
+            replace = builder.os.replace
+            calls = 0
+
+            def fail_second_replace(source, target):
+                nonlocal calls
+                calls += 1
+                if calls == 2:
+                    raise OSError("simulated replacement failure")
+                replace(source, target)
+
+            with patch.object(builder.os, "replace", fail_second_replace):
+                with self.assertRaisesRegex(OSError, "simulated"):
+                    builder.write_outputs(((xml_output, b"new XML"),
+                                           (html_output, b"new HTML")))
+            self.assertEqual(xml_output.read_text(encoding="utf-8"), "old XML")
+            self.assertEqual(html_output.read_text(encoding="utf-8"), "old HTML")
 
     def test_rejects_unsupported_and_formula_cells(self):
         with tempfile.TemporaryDirectory() as directory:

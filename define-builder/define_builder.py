@@ -4,9 +4,12 @@ import argparse
 from collections import defaultdict
 from datetime import datetime, timezone
 import html
+import os
 from pathlib import Path
 import re
+import stat
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 from openpyxl import load_workbook
@@ -447,6 +450,66 @@ def render_html(root):
             ],
         ))
 
+    value_lists = {
+        value_list.get("OID"): value_list
+        for value_list in root.findall(f".//{q(DEF, 'ValueListDef')}")
+    }
+    where_clauses = {
+        where_clause.get("OID"): where_clause
+        for where_clause in root.findall(f".//{q(DEF, 'WhereClauseDef')}")
+    }
+    group_datasets = {
+        ref.get("ItemOID"): group.get("Name", "")
+        for group in root.findall(f".//{q(ODM, 'ItemGroupDef')}")
+        for ref in group.findall(q(ODM, "ItemRef"))
+    }
+    value_rows = []
+    for parent in item_defs.values():
+        value_list_ref = parent.find(q(DEF, "ValueListRef"))
+        if value_list_ref is None:
+            continue
+        value_list = value_lists.get(value_list_ref.get("ValueListOID"))
+        if value_list is None:
+            continue
+        for ref in value_list.findall(q(ODM, "ItemRef")):
+            item = item_defs.get(ref.get("ItemOID"))
+            where_ref = ref.find(q(DEF, "WhereClauseRef"))
+            where_clause = where_clauses.get(
+                where_ref.get("WhereClauseOID") if where_ref is not None else None
+            )
+            if item is None or where_clause is None:
+                continue
+            check = where_clause.find(q(ODM, "RangeCheck"))
+            if check is None:
+                continue
+            condition_item = item_defs.get(check.get(q(DEF, "ItemOID")))
+            condition = " ".join((
+                condition_item.get("Name", "") if condition_item is not None else "",
+                check.get("Comparator", ""),
+                check.findtext(q(ODM, "CheckValue"), ""),
+            ))
+            origin = item.find(q(DEF, "Origin"))
+            codelist = item.find(q(ODM, "CodeListRef"))
+            value_rows.append((
+                group_datasets.get(parent.get("OID"), ""),
+                parent.get("Name", ""),
+                condition,
+                item.get("Name", ""),
+                translated(item),
+                item.get("DataType", ""),
+                item.get("Length", ""),
+                ref.get("Mandatory", ""),
+                origin.get("Type", "") if origin is not None else "",
+                codelist.get("CodeListOID", "") if codelist is not None else "",
+            ))
+    if value_rows:
+        sections.append("<h2>Value-level definitions</h2>")
+        sections.append(table(
+            ("Dataset", "Parent variable", "Condition", "Variable", "Label", "Data type",
+             "Length", "Required", "Origin", "Codelist"),
+            value_rows,
+        ))
+
     code_lists = root.findall(f".//{q(ODM, 'CodeList')}")
     if code_lists:
         sections.append("<h2>Controlled terminology</h2>")
@@ -487,6 +550,42 @@ def render_html(root):
     return "\n".join(sections)
 
 
+def write_outputs(outputs):
+    staged = {}
+    backups = {}
+    replaced = []
+    try:
+        for output, content in outputs:
+            with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as stream:
+                staged[output] = Path(stream.name)
+                stream.write(content)
+            if output.exists():
+                os.chmod(staged[output], stat.S_IMODE(output.stat().st_mode))
+        for output, _ in outputs:
+            if output.exists():
+                with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as stream:
+                    backups[output] = Path(stream.name)
+                    stream.write(output.read_bytes())
+                os.chmod(backups[output], stat.S_IMODE(output.stat().st_mode))
+            else:
+                backups[output] = None
+        for output, _ in outputs:
+            os.replace(staged[output], output)
+            replaced.append(output)
+    except BaseException:
+        for output in reversed(replaced):
+            backup = backups[output]
+            if backup is None:
+                output.unlink(missing_ok=True)
+            else:
+                os.replace(backup, output)
+                backups[output] = None
+        raise
+    finally:
+        for temporary in (*staged.values(), *(path for path in backups.values() if path is not None)):
+            temporary.unlink(missing_ok=True)
+
+
 def generate(workbook, output, html_output, creation_datetime, stylesheet):
     if not stylesheet or any(c in stylesheet for c in ('"', "'", "<", ">", "?", "&", "\n", "\r")):
         raise SpecError("Invalid stylesheet href")
@@ -498,8 +597,10 @@ def generate(workbook, output, html_output, creation_datetime, stylesheet):
     html_document = render_html(root)
     if not output.parent.is_dir() or not html_output.parent.is_dir():
         raise SpecError("Output directories must exist")
-    output.write_bytes(declaration + b"\n" + pi + body + b"\n")
-    html_output.write_text(html_document, encoding="utf-8")
+    write_outputs((
+        (output, declaration + b"\n" + pi + body + b"\n"),
+        (html_output, html_document.encode("utf-8")),
+    ))
 
 
 def main(argv=None):
