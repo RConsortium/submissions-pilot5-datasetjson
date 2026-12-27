@@ -132,16 +132,18 @@ extract_names_labels <- function(xml_path) {
 sdtm_files <- list.files("original-sdtmdata/",
   pattern = "\\.xpt$",
   full.names = TRUE
-)
-sdtm_files <- sdtm_files[basename(sdtm_files) != "ts.xpt"]
-if (length(sdtm_files) == 0L) {
-  stop("No SDTM XPT files found in original-sdtmdata/")
-}
-purrr::walk(
-  sdtm_files,
-  process_xpt_to_json,
-  output_dir = getOption(
-    "pilot5.sdtm_output_dir",
-    file.path("pilot5-submission", "pilot5-input", "sdtmdata", "datasetjson")
+) |>
+  # TS JSON is maintained separately because its XPT contains Windows-1252 text.
+  purrr::discard(~ stringr::str_detect(.x, "(ts)\\.xpt$")) |>
+  purrr::walk(
+    process_xpt_to_json,
+    output_dir = getOption(
+      "pilot5.sdtm_output_dir",
+      file.path(
+        "pilot5-submission",
+        "pilot5-input",
+        "sdtmdata",
+        "datasetjson"
+      )
+    )
   )
-)

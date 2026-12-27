@@ -93,7 +93,18 @@ if [ -f "${RENV_SOURCE_FILE}" ]; then
   echo "${RENV_SOURCE_FILE} copied to ${RENV_DESTINATION_DIR}/${RENV_DEST_FILE}"
 fi
 
-# Copy input SDTM data sets in rds format to ECTD SDTM datasets directory
+# Copy SDTM Define-XML, stylesheet, and linked original files
+cp "${SDTM_DATASETS_SOURCE_DIR}/define.xml" "${SDTM_DATASETS_DESTINATION_DIR}/define.xml"
+cp "${SDTM_DATASETS_SOURCE_DIR}/define-v1-updated-html.xsl" "${SDTM_DATASETS_DESTINATION_DIR}/define-v1-updated-html.xsl"
+cp "original-sdtmdata/blankcrf.pdf" "${SDTM_DATASETS_DESTINATION_DIR}/blankcrf.pdf"
+cp "${SDTM_DATASETS_SOURCE_DIR}/ts.json" "${SDTM_DATASETS_DESTINATION_DIR}/ts.json"
+rm -f "${SDTM_DATASETS_DESTINATION_DIR}/ts.xpt"
+
+# Copy ADaM Define-XML and its stylesheet
+cp "${ADAM_DATASETS_SOURCE_DIR}/define.xml" "${ADAM_DATASETS_DESTINATION_DIR}/define.xml"
+cp "${ADAM_DATASETS_SOURCE_DIR}/define2-0-0.xsl" "${ADAM_DATASETS_DESTINATION_DIR}/define2-0-0.xsl"
+
+# Copy input SDTM data sets in json format to ECTD SDTM datasets directory
 if [ -d "$SDTM_DATASETS_SOURCE_DIR" ]; then
   echo "Copying json data files from ${SDTM_DATASETS_SOURCE_DIR}"
   for file in "${SDTM_DATASETS_SOURCE_DIR}"/*.json; do
