@@ -93,9 +93,11 @@ if [ -f "${RENV_SOURCE_FILE}" ]; then
   echo "${RENV_SOURCE_FILE} copied to ${RENV_DESTINATION_DIR}/${RENV_DEST_FILE}"
 fi
 
-# Copy SDTM Define-XML and its stylesheet
+# Copy SDTM Define-XML, stylesheet, and linked original files
 cp "${SDTM_DATASETS_SOURCE_DIR}/define.xml" "${SDTM_DATASETS_DESTINATION_DIR}/define.xml"
 cp "${SDTM_DATASETS_SOURCE_DIR}/define-v1-updated-html.xsl" "${SDTM_DATASETS_DESTINATION_DIR}/define-v1-updated-html.xsl"
+cp "original-sdtmdata/blankcrf.pdf" "${SDTM_DATASETS_DESTINATION_DIR}/blankcrf.pdf"
+cp "original-sdtmdata/ts.xpt" "${SDTM_DATASETS_DESTINATION_DIR}/ts.xpt"
 
 # Copy ADaM Define-XML and its stylesheet
 cp "${ADAM_DATASETS_SOURCE_DIR}/define.xml" "${ADAM_DATASETS_DESTINATION_DIR}/define.xml"
