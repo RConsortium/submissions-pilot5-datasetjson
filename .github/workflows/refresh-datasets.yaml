@@ -1,0 +1,55 @@
+name: Refresh SDTM, ADaM and TLFs
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+      timezone: America/New_York
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-datasets
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      TZ: America/New_York
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.4.3'
+          use-public-rspm: true
+
+      - name: Restore locked R packages
+        uses: r-lib/actions/setup-renv@v2
+
+      - name: Regenerate datasets and TLFs
+        run: Rscript .github/scripts/refresh-datasets.R
+
+      - name: Commit refreshed outputs
+        run: |
+          git add -- 'pilot5-submission/pilot5-input/sdtmdata/datasetjson/*.json' \
+            'pilot5-submission/pilot5-output/pilot5-datasetjson/*.json' \
+            pilot5-submission/pilot5-output/pilot5-tlfs/out/tlf-demographic-pilot5.out \
+            pilot5-submission/pilot5-output/pilot5-tlfs/rtf/tlf-efficacy-pilot5.rtf \
+            pilot5-submission/pilot5-output/pilot5-tlfs/pdf/tlf-kmplot-pilot5.pdf \
+            pilot5-submission/pilot5-output/pilot5-tlfs/rtf/tlf-primary-pilot5.rtf
+          if git diff --cached --quiet; then
+            echo "No output changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh SDTM, ADaM and TLF outputs"
+          git push origin HEAD:main
