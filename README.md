@@ -205,6 +205,14 @@ Automated workflows that run on pushes and pull requests to ensure code quality,
 | `tlf-qc.yaml` | PR to `main` | Renders `tlf-qc.qmd` to compare Pilot 5 TLF outputs against Pilot 3 outputs using text diff and LLM-based visual comparison. Posts a summary comment and fails if mismatches exceed threshold. |
 | `publish-adrg.yaml` | Push to `main` (ADRG changes) | Builds the Nix environment and renders the ADRG as both HTML (published to Quarto Pub) and PDF (uploaded to Linode object storage). |
 | `publish-ectd-bundle.yaml` | Push to `main` (key file changes) | Builds the full eCTD bundle: renders ADRG, README, and cover letter; copies all submission files to the [eCTD repository](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda); and pushes the updated bundle. |
+| `refresh-datasets.yaml` | Daily at 6 AM Eastern time / manual dispatch on `main` | Regenerates SDTM Dataset-JSON from the original XPT files (excluding `ts`), then generates the ADaM Dataset-JSON and four TLFs, and commits them to `main` only after all programs succeed. |
+
+The refresh uses the locked R environment and runs the programs in dependency order.
+The checked-in ADaM RDS and XPT copies are **not** regenerated and can therefore be
+older than the Dataset-JSON files. The scheduled job requires Actions write access
+to `main`; branch protection may need to allow the workflow to push. GitHub may delay
+scheduled runs. Commits made with `GITHUB_TOKEN` do not trigger the separate eCTD
+publishing workflow, which can be run manually when needed.
 
 #### Scripts (`.github/scripts/`)
 
