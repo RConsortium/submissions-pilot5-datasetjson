@@ -62,8 +62,12 @@ process_xpt_to_json <- function(xpt_path,
                                 output_dir = ".") {
   print(xpt_path)
   dataset <- haven::read_xpt(xpt_path)
-  item_oid <- item_oid %||% tolower(tools::file_path_sans_ext(basename(xpt_path))) # nolint
-  dataset_name <- dataset_name %||% item_oid # nolint
+  if (is.null(item_oid)) {
+    item_oid <- tolower(tools::file_path_sans_ext(basename(xpt_path)))
+  }
+  if (is.null(dataset_name)) {
+    dataset_name <- item_oid
+  }
   # set dataset label if not already set
   if (is.null(attr(dataset, "label"))) {
     label <- names_labels |>
@@ -125,7 +129,7 @@ extract_names_labels <- function(xml_path) {
     purrr::list_rbind()
 }
 
-list.files("original-sdtmdata/",
+sdtm_files <- list.files("original-sdtmdata/",
   pattern = "\\.xpt$",
   full.names = TRUE
 ) |>
@@ -140,3 +144,4 @@ list.files("original-sdtmdata/",
       "datasetjson"
     )
   )
+)
