@@ -1,5 +1,5 @@
 
-name: TLF QC Check ✅
+name: ADaM Dataset QC Check ✅
 
 permissions:
   contents: read
@@ -15,6 +15,9 @@ jobs:
   qc-check:
     runs-on: ubuntu-24.04
     steps:
+      - name: Set US Eastern timezone
+        run: sudo timedatectl set-timezone America/New_York
+    
       - name: Check out this repository
         uses: actions/checkout@v4
     
@@ -31,42 +34,36 @@ jobs:
           r-version: renv
         
       - uses: quarto-dev/quarto-actions/setup@v2
-
-      - name: Install Linux Deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libcurl4-openssl-dev imagemagick libmagick++-dev libreoffice 
     
       - name: Install R dependencies
         run: |
-          Rscript -e 'install.packages(c("waldo", "ellmer", "stringr", "quarto", "magick"), repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest")'
+          Rscript -e 'install.packages(c("dplyr", "jsonlite", "quarto", "diffdf", "rmarkdown", "safetyData", "tibble", "stringr", "haven"), repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest")'
 
+      - name: Restore locked R dependencies
+        shell: Rscript {0}
+        run: |
+          locked <- renv::lockfile_read()$Packages
+          packages <- intersect(names(locked), rownames(installed.packages()))
+          renv::restore(packages = packages, prompt = FALSE)
+          
       - name: Run QC script
-        run: R -e 'quarto::quarto_render("tlf-qc.qmd")'
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-
-      - name: output qc-tlf.Rmd
-        run: cat qc-tlf.Rmd
-        if: always()
+        run: R -e 'quarto::quarto_render("adam-dataset-qc.qmd")'
     
       - name: Upload report artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tlc-qc.html
-          path: tlc-qc.html
-          
+          name: adam-dataset-qc.html
+          path: adam-dataset-qc.html
+
       - name: PR comment with file
         uses: thollander/actions-comment-pull-request@v3
         with:
-          file-path: qc-tlf.Rmd
-          comment-tag: qc-tlf
-          
+          file-path: adam-dataset-qc-summary.Rmd
+          comment-tag: adam-dataset-qc
 
-      - name: Fail Step if mismatches found
-        if: hashFiles('qc-tlf.fail') != ''
+      - name: Fail Step if no differences found
+        if: hashFiles('adam-dataset-qc.fail') != ''
         uses: actions/github-script@v7
         with:
           script: |
-            core.setFailed('TLF QC Check failed!')
-          
+            core.setFailed('QC Check failed!')

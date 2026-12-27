@@ -1,8 +1,6 @@
-qcReport.qmd
-tlf-qc.qmd
+adam-dataset-qc.qmd
+tlf-output-qc.qmd
 build_nixconfig.R
 adrg/
-pilot5-cmb-report-manual.qmd
-build_nixconfig.R
+pilot5-submission/pilot5-programs/pilot5-cmb-report-manual.qmd
 default.nix
-qc_check.R
