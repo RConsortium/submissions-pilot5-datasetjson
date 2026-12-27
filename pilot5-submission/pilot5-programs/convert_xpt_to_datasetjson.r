@@ -137,10 +137,13 @@ sdtm_files <- list.files("original-sdtmdata/",
   purrr::discard(~ stringr::str_detect(.x, "(ts)\\.xpt$")) |>
   purrr::walk(
     process_xpt_to_json,
-    output_dir = file.path(
-      "pilot5-submission",
-      "pilot5-input",
-      "sdtmdata",
-      "datasetjson"
+    output_dir = getOption(
+      "pilot5.sdtm_output_dir",
+      file.path(
+        "pilot5-submission",
+        "pilot5-input",
+        "sdtmdata",
+        "datasetjson"
+      )
     )
   )
