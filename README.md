@@ -38,6 +38,7 @@ These root-level files control the R project environment and reproducibility set
 | `.lintr` | Configuration for the `lintr` R linting tool, defining code-style rules applied by the lint CI workflow. |
 | `default.nix` | [Nix](https://nixos.org/) environment specification that pins R, all R packages, system libraries, and LaTeX packages to exact versions. Used by CI to create a fully reproducible build environment. |
 | `build_nixconfig.R` | R script that calls `rix::rix()` to regenerate `default.nix` from a human-readable list of R packages and system dependencies. Run this whenever the package list needs updating. |
+| `define-builder/` | Python ADaM Define-XML 2.0 builder, tests, and reference metadata. See its README for generation and validation instructions; SDTM generation is deferred. |
 
 ---
 
